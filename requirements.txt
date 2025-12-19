@@ -1,0 +1,5 @@
+# Runtime dependencies for chatapp
+# Install with: pip install -r requirements.txt
+
+prompt-toolkit>=3.0,<4
+colorama>=0.4

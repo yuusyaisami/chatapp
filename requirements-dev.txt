@@ -1,0 +1,7 @@
+# Development / test dependencies
+# Install with: pip install -r requirements-dev.txt
+
+pytest
+black
+flake8
+isort

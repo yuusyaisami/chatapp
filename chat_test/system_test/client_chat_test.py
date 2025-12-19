@@ -33,10 +33,6 @@ async def main():
     # 接続する
     conn = await cli.connect("127.0.0.1", 5000)
 
-    # helloコマンドは自分の登録データです。nameで表示名も送れます t: コマンド名, user_id: ユーザーID, name: 表示名, prefs: ユーザープリファレンス
-    # 自分の表示名はネットワーク上では無着色のプレーンテキストで送る
-    # カラー表示は端末側で行う（送信時に色付き文字列をそのまま送ると、
-    # 受信側で制御文字が文字化けすることがあるため）
     await conn.send({
         "t": "hello",
         ProfileCommand.USERID: profile.user_id,
