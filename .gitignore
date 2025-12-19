@@ -1,0 +1,67 @@
+# .gitignore for chatapp
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# MyPy cache
+.mypy_cache/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+local_settings.py
+secrets.json
+
+# TLS certs / keys (do not check private keys into git)
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+
+# Profile variants created by tests or manual runs
+profile-*.json
+
+# Node modules (if any frontend tools are added)
+node_modules/
+
+# Misc
+.Python
+
+# Keep this line if you use VS Code workspace settings
+.vscode/settings.json
