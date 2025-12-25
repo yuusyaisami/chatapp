@@ -24,17 +24,17 @@ async def main():
 
     async def on_connect(conn):
         nonlocal msg_version
-        msg_version += 1
         print(f"[{server_name}] connect:", conn.peer())
         # 新しく接続したクライアントに過去のメッセージログを送信するなんてこともできる
-        for v in sorted(log.keys()):
-            await conn.send(log[v])
+        #for v in sorted(log.keys()):
+        #    await conn.send(log[v])
         
         
 
     async def on_disconnect(conn):
         nonlocal msg_version
-        msg_version += 1
+        
+        # 接続が切れた
         print(f"[{server_name}] disconnect: {conn.peer()}")
         # 出力用のメッセージは別名 (out) にして元の受信メッセージを上書きしない
         user_name = conn.get_name()
@@ -45,28 +45,16 @@ async def main():
                         f"{user_name} はもういません。",
                         f"{user_name} ...",
                         f"{user_name} は去った。",
-                        f"{user_name} がやっと去りました。",
-                        f"{user_name} が旅立ちました。"
-                            ]
-        out = {
-            "t": tc.MSG,
-            "version": msg_version,
-            "from": server_name,
-            ps.USERID: conn.state.get(ps.USERID),
-            "text": f"{random.choice(random_texts)}",
-        }
-        log[msg_version] = out
-        if len(log) > 100:
-            # ログは100件まで保持
-            oldest = min(log.keys())
-            del log[oldest]
-        await server.broadcast(out)
+                            f"{user_name} がやっと去りました。",
+                            f"{user_name} が旅立ちました。"
+                                ]
+        await send_message_broadcast( tc.MSG, server_name, conn, random.choice(random_texts))
         
 
     async def on_error(exc, where):
         print(f"[{server_name}] error: {where}", exc)
 
-    # 受信はここだけ。recvは書かない
+    # 受信はここだけで処理する
     async def on_message(conn, msg):
         # `msg_version` は外側のスコープで定義されているため、ここで更新するには nonlocal を宣言する
         nonlocal msg_version
@@ -74,11 +62,11 @@ async def main():
         cmd = msg.get(tc.CMD)
         if cmd == tc.HELLO:
             # ユーザーを登録する
-            msg_version += 1
             conn.state[ps.USERID] = msg.get(ps.USERID)
             conn.state[ps.NAME] = msg.get(ps.NAME)
             user_name = conn.get_name()
             
+            # 歓迎メッセージを全員に送信
             random_texts = [f"ようこそ {user_name} さん!", 
                             f"{user_name} が来たぞー!", 
                             f"{user_name} が参加しました!",
@@ -90,40 +78,12 @@ async def main():
                             f"{user_name} さんが到着しました！",
                             f"{user_name} ... 来たんだ"
                             ]
-
-            out = {
-                "t": tc.MSG,
-                "version": msg_version,
-                "from": server_name,
-                ps.USERID: conn.state.get(ps.USERID),
-                "text": f"{random.choice(random_texts)}",
-            }
-            log[msg_version] = out
-            if len(log) > 100:
-                # ログは100件まで保持
-                oldest = min(log.keys())
-                del log[oldest]
-            await server.broadcast(out)
+            await send_message_broadcast(tc.MSG, server_name, conn, f"{random.choice(random_texts)}")
         elif cmd == tc.MSG:
+            # メッセージ受信
             print(f"[{conn.get_name()}] ", msg.get("text"))
             
-            # もしチャットアプリを作るなら、ここで他の接続にブロードキャストするなどの処理を行う
-            # バージョンを管理しておけば、クライアント側で重複メッセージを無視できる...と思う。
-            msg_version += 1
-            # 出力用のメッセージは別名 (out) にして元の受信メッセージを上書きしない
-            out = {
-                "t": tc.MSG,
-                "version": msg_version,
-                "from": conn.get_name(),
-                ps.USERID: conn.state.get(ps.USERID),
-                "text": msg.get("text"),
-            }
-            log[msg_version] = out
-            if len(log) > 100:
-                # ログは100件まで保持
-                oldest = min(log.keys())
-                del log[oldest]
-            await server.broadcast(out)
+            await send_message_broadcast(tc.MSG, conn.get_name(), conn, msg.get("text"))
 
     server.on(te.CONNECT, on_connect)
     server.on(te.DISCONNECT, on_disconnect)
@@ -138,6 +98,82 @@ async def main():
     server.on(te.CONNECT, attach)
 
     await server.serve_forever()
+    
+    
+    
+    # helpermethod
+    # 全員の表示名を取得
+    def get_all_user_names() -> list[str]:
+        names = []
+        for c in server.connections:
+            name = c.get_name()
+            if name:
+                names.append(name)
+        return names
+    
+    # サーバー停止処理
+    async def shutdown():
+        print(f"[{server_name}] shutting down...")
+        await server.close()
+    
+    async def send_message_broadcast(cmd, from_name, conn, text):
+        nonlocal msg_version
+        msg_version += 1
+        out = {
+            "t": cmd,
+            "version": msg_version,
+            "from": from_name,
+            ps.USERID: conn.state.get(ps.USERID),
+            "text": text,
+        }
+        log[msg_version] = out
+        if len(log) > 100:
+            # ログは100件まで保持
+            oldest = min(log.keys())
+            del log[oldest]
+        await server.broadcast(out)
+        
+    async def send_message_to_user_by_name(user_name: str, cmd, from_name, text):
+        nonlocal msg_version
+        msg_version += 1
+        out = {
+            "t": cmd,
+            "version": msg_version,
+            "from": from_name,
+            "text": text,
+        }
+        for c in server.connections:
+            if c.get_name() == user_name:
+                await c.send(out)
+                print(f"[{server_name}] sent message to {user_name}")
+                return
+        print(f"[{server_name}] user {user_name} not found.")
+
+        
+    # 会話内容をCsvに保存する
+    async def save_chat_log_csv_in_server(file_path: str):
+        import csv
+        with open(file_path, mode='w', newline='', encoding='utf-8') as csvfile:
+            fieldnames = ['version', 'from', 'text']
+            writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+            writer.writeheader()
+            for v in sorted(log.keys()):
+                msg = log[v]
+                writer.writerow({
+                    'version': msg.get('version'),
+                    'from': msg.get('from'),
+                    'text': msg.get('text')
+                })
+        print(f"[{server_name}] chat log saved to {file_path}")
+        
+    # 特定のユーザーを強制切断する
+    async def disconnect_user_by_name(user_name: str):
+        for c in server.connections:
+            if c.get_name() == user_name:
+                print(f"[{server_name}] disconnecting {user_name}...")
+                await c.close()
+                return
+        print(f"[{server_name}] user {user_name} not found.")
 
 asyncio.run(main())
 

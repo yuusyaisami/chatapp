@@ -26,7 +26,7 @@ async def main():
     # ユーザープロファイルを読み込む（なければ新規作成）
     profile = ProfileStore().load_or_create_with_key("macar", default_name="macar")
     cli = TcpClient()
-    # プロンプト表示。入力が終わったら画面から消す
+    # プロンプト表示。erase_when_done=True で入力が終わったら画面から消す
     session = PromptSession("> ", erase_when_done=True)
     
     log = {}  # 受信メッセージログ
